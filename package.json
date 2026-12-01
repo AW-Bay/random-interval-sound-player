@@ -1,0 +1,13 @@
+{
+  "name": "sound-randomizer",
+  "private": true,
+  "description": "Plays an MP3 file over and over at random intervals",
+  "type": "module",
+  "os": ["darwin", "linux"],
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "start": "node src/index.ts"
+  }
+}
