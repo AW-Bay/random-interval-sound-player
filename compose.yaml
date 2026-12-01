@@ -1,0 +1,10 @@
+services:
+  sound-player:
+    build: .
+    init: true
+    environment:
+      PULSE_SERVER: unix:/run/pulse/native
+    volumes:
+      - ${XDG_RUNTIME_DIR:-/run/user/1000}/pulse/native:/run/pulse/native
+      - ./config.json:/app/config.json:ro
+      - ./sounds:/app/sounds:ro
