@@ -27,12 +27,12 @@ Press `Ctrl+C` to stop. Each play is logged with a timestamp, and in a terminal 
 play counts down live, second by second, on a single line:
 
 ```text
-[12/1/2026, 3:10:14 PM] Playing /path/to/sounds/sound.mp3 every 5000-30000 ms. Press Ctrl+C to stop.
-[12/1/2026, 3:10:15 PM] Next play in 11 s
+[12/1/2026, 3:10:14 PM] Playing /path/to/sounds/sound.mp3 every 0h 00m 05s to 0h 00m 30s. Press Ctrl+C to stop.
+[12/1/2026, 3:10:15 PM] Next play in 0h 00m 11s
 ```
 
 When the output isn't a terminal (for example Docker logs or a file), each wait is logged once instead,
-like `Next play in 12.4 s`.
+like `Next play in 0h 00m 12s`.
 
 On Linux, `mpg123` plays through the PulseAudio/PipeWire sound server when one is running, so the sound
 goes to the output selected in the desktop's sound settings (for example a USB DAC). Without a sound
@@ -45,22 +45,22 @@ server it falls back to ALSA, which plays on the default sound card.
 ```json
 {
   "soundFile": "./sounds/sound.mp3",
-  "minDelayMs": 5000,
-  "maxDelayMs": 30000,
+  "minDelaySeconds": 5,
+  "maxDelaySeconds": 30,
   "volume": 100,
   "maxPlays": null,
   "maxRunTimeMs": null
 }
 ```
 
-| Option         | Required | Description                                                         |
-| -------------- | -------- | ------------------------------------------------------------------- |
-| `soundFile`    | yes      | Path to the MP3, relative to the config file                        |
-| `minDelayMs`   | yes      | Shortest wait between plays, in milliseconds                        |
-| `maxDelayMs`   | yes      | Longest wait between plays, in milliseconds (at least `minDelayMs`) |
-| `volume`       | no       | 0 to 100, defaults to 100                                           |
-| `maxPlays`     | no       | Stop after this many plays. `null` plays forever                    |
-| `maxRunTimeMs` | no       | Stop after this many milliseconds. `null` runs forever              |
+| Option            | Required | Description                                                           |
+| ----------------- | -------- | --------------------------------------------------------------------- |
+| `soundFile`       | yes      | Path to the MP3, relative to the config file                          |
+| `minDelaySeconds` | yes      | Shortest wait between plays, in seconds                               |
+| `maxDelaySeconds` | yes      | Longest wait between plays, in seconds (at least `minDelaySeconds`)   |
+| `volume`          | no       | 0 to 100, defaults to 100                                             |
+| `maxPlays`        | no       | Stop after this many plays. `null` plays forever                      |
+| `maxRunTimeMs`    | no       | Stop after this many milliseconds. `null` runs forever                |
 
 If `maxRunTimeMs` runs out during a play, the sound is cut off. Invalid values stop the app with a
 message naming the option.

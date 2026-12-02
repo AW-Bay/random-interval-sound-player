@@ -45,8 +45,8 @@ export async function loadConfig(configPath: string): Promise<Config> {
     throw new Error(`Sound file not found: ${soundFile}`);
   }
 
-  const minDelayMs = requireNumber(raw.minDelayMs, 'minDelayMs', { min: 0 });
-  const maxDelayMs = requireNumber(raw.maxDelayMs, 'maxDelayMs', { min: minDelayMs });
+  const minDelaySeconds = requireNumber(raw.minDelaySeconds, 'minDelaySeconds', { min: 0 });
+  const maxDelaySeconds = requireNumber(raw.maxDelaySeconds, 'maxDelaySeconds', { min: minDelaySeconds });
 
   const maxPlays = optionalNumber(raw.maxPlays, 'maxPlays', { min: 1 });
   if (maxPlays !== null && !Number.isInteger(maxPlays)) {
@@ -55,8 +55,8 @@ export async function loadConfig(configPath: string): Promise<Config> {
 
   return {
     soundFile,
-    minDelayMs,
-    maxDelayMs,
+    minDelayMs: minDelaySeconds * 1000,
+    maxDelayMs: maxDelaySeconds * 1000,
     volumePercent: requireNumber(raw.volume ?? DEFAULT_VOLUME_PERCENT, 'volume', { min: 0, max: 100 }),
     maxPlays,
     maxRunTimeMs: optionalNumber(raw.maxRunTimeMs, 'maxRunTimeMs', { min: 1 }),

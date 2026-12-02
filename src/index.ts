@@ -10,9 +10,18 @@ const log = (message: string) => console.log(`[${new Date().toLocaleString()}] $
 
 const randomDelayMs = (minMs: number, maxMs: number) => Math.round(minMs + Math.random() * (maxMs - minMs));
 
+function formatDuration(durationMs: number) {
+  const totalSeconds = Math.round(durationMs / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+  const seconds = String(totalSeconds % 60).padStart(2, '0');
+
+  return `${hours}h ${minutes}m ${seconds}s`;
+}
+
 async function waitWithCountdown(delayMs: number, signal: AbortSignal) {
   if (!process.stdout.isTTY) {
-    log(`Next play in ${(delayMs / 1000).toFixed(1)} s`);
+    log(`Next play in ${formatDuration(delayMs)}`);
     await sleep(delayMs, undefined, { signal });
     return;
   }
@@ -22,8 +31,10 @@ async function waitWithCountdown(delayMs: number, signal: AbortSignal) {
     for (let remainingMs = delayMs; remainingMs > 0; remainingMs = endsAt - Date.now()) {
       cursorTo(process.stdout, 0);
       clearLine(process.stdout, 0);
-      const remainingSeconds = Math.max(1, Math.round(remainingMs / 1000));
-      process.stdout.write(`[${new Date().toLocaleString()}] Next play in ${remainingSeconds} s`);
+      const remainingMsShownAtLeastOneSecond = Math.max(1000, remainingMs);
+      process.stdout.write(
+        `[${new Date().toLocaleString()}] Next play in ${formatDuration(remainingMsShownAtLeastOneSecond)}`,
+      );
 
       const msUntilNextWholeSecond = remainingMs % 1000 || 1000;
       await sleep(msUntilNextWholeSecond, undefined, { signal });
@@ -49,7 +60,8 @@ async function main() {
     setTimeout(() => stopController.abort(), config.maxRunTimeMs).unref();
   }
 
-  log(`Playing ${config.soundFile} every ${config.minDelayMs}-${config.maxDelayMs} ms. Press Ctrl+C to stop.`);
+  const delayRange = `${formatDuration(config.minDelayMs)} to ${formatDuration(config.maxDelayMs)}`;
+  log(`Playing ${config.soundFile} every ${delayRange}. Press Ctrl+C to stop.`);
 
   let playCount = 0;
   const hasPlaysLeft = () => config.maxPlays === null || playCount < config.maxPlays;
