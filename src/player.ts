@@ -24,7 +24,9 @@ function getPlayCommand(soundFile: string, volumePercent: number): PlayCommand {
 
   if (isInstalled('mpg123')) {
     const scale = Math.round(MPG123_FULL_VOLUME_SCALE * volumeFraction);
-    return { command: 'mpg123', args: ['-q', '-f', String(scale), soundFile] };
+    // mpg123's default ALSA output plays on the built-in sound card. The PulseAudio/PipeWire server
+    // plays on the output selected in the desktop's sound settings, so try it first.
+    return { command: 'mpg123', args: ['-q', '-o', 'pulse,alsa', '-f', String(scale), soundFile] };
   }
 
   if (isInstalled('ffplay')) {

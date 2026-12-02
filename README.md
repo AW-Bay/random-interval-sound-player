@@ -23,13 +23,20 @@ npm start                                  # uses ./config.json
 node src/index.ts --config my-config.json  # or -c my-config.json
 ```
 
-Press `Ctrl+C` to stop. Each play is logged with a timestamp:
+Press `Ctrl+C` to stop. Each play is logged with a timestamp, and in a terminal the wait until the next
+play counts down live, second by second, on a single line:
 
 ```text
 [12/1/2026, 3:10:14 PM] Playing /path/to/sounds/sound.mp3 every 5000-30000 ms. Press Ctrl+C to stop.
-[12/1/2026, 3:10:14 PM] Next play in 12.4 s
-[12/1/2026, 3:10:27 PM] Playing (play 1)
+[12/1/2026, 3:10:15 PM] Next play in 11 s
 ```
+
+When the output isn't a terminal (for example Docker logs or a file), each wait is logged once instead,
+like `Next play in 12.4 s`.
+
+On Linux, `mpg123` plays through the PulseAudio/PipeWire sound server when one is running, so the sound
+goes to the output selected in the desktop's sound settings (for example a USB DAC). Without a sound
+server it falls back to ALSA, which plays on the default sound card.
 
 ## Configuration
 

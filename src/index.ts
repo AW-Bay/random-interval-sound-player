@@ -1,4 +1,5 @@
 import { resolve } from 'node:path';
+import { clearLine, cursorTo } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { loadConfig } from './config.ts';
@@ -8,6 +9,30 @@ import { createSoundPlayer } from './player.ts';
 const log = (message: string) => console.log(`[${new Date().toLocaleString()}] ${message}`);
 
 const randomDelayMs = (minMs: number, maxMs: number) => Math.round(minMs + Math.random() * (maxMs - minMs));
+
+async function waitWithCountdown(delayMs: number, signal: AbortSignal) {
+  if (!process.stdout.isTTY) {
+    log(`Next play in ${(delayMs / 1000).toFixed(1)} s`);
+    await sleep(delayMs, undefined, { signal });
+    return;
+  }
+
+  const endsAt = Date.now() + delayMs;
+  try {
+    for (let remainingMs = delayMs; remainingMs > 0; remainingMs = endsAt - Date.now()) {
+      cursorTo(process.stdout, 0);
+      clearLine(process.stdout, 0);
+      const remainingSeconds = Math.max(1, Math.round(remainingMs / 1000));
+      process.stdout.write(`[${new Date().toLocaleString()}] Next play in ${remainingSeconds} s`);
+
+      const msUntilNextWholeSecond = remainingMs % 1000 || 1000;
+      await sleep(msUntilNextWholeSecond, undefined, { signal });
+    }
+  } finally {
+    cursorTo(process.stdout, 0);
+    clearLine(process.stdout, 0);
+  }
+}
 
 async function main() {
   const { values } = parseArgs({
@@ -32,11 +57,8 @@ async function main() {
 
   try {
     while (hasPlaysLeft() && !signal.aborted) {
-      const delayMs = randomDelayMs(config.minDelayMs, config.maxDelayMs);
-      log(`Next play in ${(delayMs / 1000).toFixed(1)} s`);
-
       try {
-        await sleep(delayMs, undefined, { signal });
+        await waitWithCountdown(randomDelayMs(config.minDelayMs, config.maxDelayMs), signal);
       } catch (error) {
         if (signal.aborted) break;
         throw error;
