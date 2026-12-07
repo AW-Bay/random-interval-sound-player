@@ -39,7 +39,7 @@ async function waitWithCountdown(
   delayMs: number,
   signal: AbortSignal,
   keyboard: Keyboard | null,
-  play: () => Promise<void>,
+  play: (playSignal: AbortSignal) => Promise<void>,
 ) {
   if (!keyboard) {
     log(`Next play in ${formatDuration(delayMs)}`);
@@ -49,7 +49,7 @@ async function waitWithCountdown(
 
   let remainingMs = delayMs;
   let isPaused = false;
-  let playStartedWithEnter: Promise<void> | null = null;
+  let playStartedWithEnter: { cancel: AbortController; finished: Promise<void> } | null = null;
   try {
     while (remainingMs > 0) {
       showCountdownLine(remainingMs, isPaused);
@@ -64,20 +64,20 @@ async function waitWithCountdown(
       if (key === 'space') {
         isPaused = !isPaused;
       }
-      if (key === 'enter' && !playStartedWithEnter) {
+      if (key === 'enter') {
+        playStartedWithEnter?.cancel.abort();
         clearCountdownLine();
-        playStartedWithEnter = play()
-          .catch((error: Error) => {
-            clearCountdownLine();
-            log(`Error: ${error.message}`);
-          })
-          .finally(() => {
-            playStartedWithEnter = null;
-          });
+
+        const cancel = new AbortController();
+        const finished = play(AbortSignal.any([signal, cancel.signal])).catch((error: Error) => {
+          clearCountdownLine();
+          log(`Error: ${error.message}`);
+        });
+        playStartedWithEnter = { cancel, finished };
       }
     }
 
-    await playStartedWithEnter;
+    await playStartedWithEnter?.finished;
   } finally {
     clearCountdownLine();
   }
@@ -103,10 +103,10 @@ async function main() {
   log(`Playing ${config.soundFile} every ${delayRange}.${keysHelp}`);
 
   let playCount = 0;
-  const play = async () => {
+  const play = async (playSignal: AbortSignal) => {
     playCount += 1;
     log(`Playing (play ${playCount})`);
-    await playSound(config.soundFile, signal);
+    await playSound(config.soundFile, playSignal);
   };
   const sleepBlock = blockSystemSleep(log);
 
@@ -119,7 +119,7 @@ async function main() {
         throw error;
       }
 
-      await play();
+      await play(signal);
     }
   } finally {
     keyboard?.close();

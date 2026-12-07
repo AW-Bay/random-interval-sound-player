@@ -1,5 +1,5 @@
 {
-  "soundFile": "./sounds/sound.mp3",
+  "soundFile": "./sounds/three-taps.mp3",
   "minDelaySeconds": 500,
   "maxDelaySeconds": 800,
   "volume": 100

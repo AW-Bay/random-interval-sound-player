@@ -39,8 +39,9 @@ Keys in a terminal:
 | `Enter`  | Play the sound now. The countdown keeps running, or stays paused, as is |
 | `Ctrl+C` | Stop                                                                    |
 
-Plays never overlap: `Enter` is ignored while a sound is playing, and if the countdown reaches zero during
-a play started with `Enter`, the scheduled play waits for it to finish.
+Pressing `Enter` again while a sound started with `Enter` is playing stops it and plays it again from the
+start. If the countdown reaches zero during a play started with `Enter`, the scheduled play waits for it to
+finish, so plays never overlap. `Enter` does nothing while the scheduled play itself is playing.
 
 When the app isn't attached to a terminal (for example under `docker compose up`, or with output
 redirected to a file), keys don't work and each wait is logged once instead, like
@@ -107,6 +108,6 @@ Limits:
 
 ## Sound credit
 
-`sounds/sound.mp3` is
+`sounds/three-taps.mp3` is
 ["Bright ping" from Slap Alert](https://slapalert.com/sounds/bright-ping), released under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain).
