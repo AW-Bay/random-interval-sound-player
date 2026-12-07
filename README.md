@@ -23,16 +23,28 @@ npm start                                  # uses ./config.json
 node src/index.ts --config my-config.json  # or -c my-config.json
 ```
 
-Press `Ctrl+C` to stop. Each play is logged with a timestamp, and in a terminal the wait until the next
-play counts down live, second by second, on a single line:
+It runs until you stop it. Each play is logged with a 24-hour timestamp, and in a terminal the wait until
+the next play counts down live, second by second, on a single line:
 
 ```text
-[12/1/2026, 3:10:14 PM] Playing /path/to/sounds/sound.mp3 every 0h 00m 05s to 0h 00m 30s. Press Ctrl+C to stop.
-[12/1/2026, 3:10:15 PM] Next play in 0h 00m 11s
+[12/1/2026, 15:10:14] Playing /path/to/sounds/sound.mp3 every 0h 00m 05s to 0h 00m 30s. Space pauses the countdown, Enter plays now, Ctrl+C stops.
+[12/1/2026, 15:10:15] Next play in 0h 00m 11s
 ```
 
-When the output isn't a terminal (for example Docker logs or a file), each wait is logged once instead,
-like `Next play in 0h 00m 12s`.
+Keys in a terminal:
+
+| Key      | Action                                                                  |
+| -------- | ----------------------------------------------------------------------- |
+| `Space`  | Pause or resume the countdown                                           |
+| `Enter`  | Play the sound now. The countdown keeps running, or stays paused, as is |
+| `Ctrl+C` | Stop                                                                    |
+
+Plays never overlap: `Enter` is ignored while a sound is playing, and if the countdown reaches zero during
+a play started with `Enter`, the scheduled play waits for it to finish.
+
+When the app isn't attached to a terminal (for example under `docker compose up`, or with output
+redirected to a file), keys don't work and each wait is logged once instead, like
+`Next play in 0h 00m 12s`. `Ctrl+C` still stops it.
 
 On Linux, `mpg123` plays through the PulseAudio/PipeWire sound server when one is running, so the sound
 goes to the output selected in the desktop's sound settings (for example a USB DAC). Without a sound
@@ -47,23 +59,18 @@ server it falls back to ALSA, which plays on the default sound card.
   "soundFile": "./sounds/sound.mp3",
   "minDelaySeconds": 5,
   "maxDelaySeconds": 30,
-  "volume": 100,
-  "maxPlays": null,
-  "maxRunTimeMs": null
+  "volume": 100
 }
 ```
 
-| Option            | Required | Description                                                           |
-| ----------------- | -------- | --------------------------------------------------------------------- |
-| `soundFile`       | yes      | Path to the MP3, relative to the config file                          |
-| `minDelaySeconds` | yes      | Shortest wait between plays, in seconds                               |
-| `maxDelaySeconds` | yes      | Longest wait between plays, in seconds (at least `minDelaySeconds`)   |
-| `volume`          | no       | 0 to 100, defaults to 100                                             |
-| `maxPlays`        | no       | Stop after this many plays. `null` plays forever                      |
-| `maxRunTimeMs`    | no       | Stop after this many milliseconds. `null` runs forever                |
+| Option            | Required | Description                                                         |
+| ----------------- | -------- | ------------------------------------------------------------------- |
+| `soundFile`       | yes      | Path to the MP3, relative to the config file                        |
+| `minDelaySeconds` | yes      | Shortest wait between plays, in seconds                             |
+| `maxDelaySeconds` | yes      | Longest wait between plays, in seconds (at least `minDelaySeconds`) |
+| `volume`          | no       | 0 to 100, defaults to 100                                           |
 
-If `maxRunTimeMs` runs out during a play, the sound is cut off. Invalid values stop the app with a
-message naming the option.
+Invalid values stop the app with a message naming the option.
 
 ## Running with a locked screen on Linux
 

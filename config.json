@@ -1,8 +1,6 @@
 {
   "soundFile": "./sounds/sound.mp3",
-  "minDelaySeconds": 5,
-  "maxDelaySeconds": 30,
-  "volume": 100,
-  "maxPlays": null,
-  "maxRunTimeMs": null
+  "minDelaySeconds": 500,
+  "maxDelaySeconds": 800,
+  "volume": 100
 }

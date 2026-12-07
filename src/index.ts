@@ -4,9 +4,12 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { loadConfig } from './config.ts';
 import { blockSystemSleep } from './keep-awake.ts';
+import { listenToKeyboard, type Keyboard } from './keyboard.ts';
 import { createSoundPlayer } from './player.ts';
 
-const log = (message: string) => console.log(`[${new Date().toLocaleString()}] ${message}`);
+const timestamp = () => new Date().toLocaleString(undefined, { hourCycle: 'h23' });
+
+const log = (message: string) => console.log(`[${timestamp()}] ${message}`);
 
 const randomDelayMs = (minMs: number, maxMs: number) => Math.round(minMs + Math.random() * (maxMs - minMs));
 
@@ -19,29 +22,64 @@ function formatDuration(durationMs: number) {
   return `${hours}h ${minutes}m ${seconds}s`;
 }
 
-async function waitWithCountdown(delayMs: number, signal: AbortSignal) {
-  if (!process.stdout.isTTY) {
+function clearCountdownLine() {
+  cursorTo(process.stdout, 0);
+  clearLine(process.stdout, 0);
+}
+
+function showCountdownLine(remainingMs: number, isPaused: boolean) {
+  const remaining = formatDuration(Math.max(1000, remainingMs));
+  const line = isPaused ? `Paused, next play in ${remaining} (Space resumes)` : `Next play in ${remaining}`;
+
+  clearCountdownLine();
+  process.stdout.write(`[${timestamp()}] ${line}`);
+}
+
+async function waitWithCountdown(
+  delayMs: number,
+  signal: AbortSignal,
+  keyboard: Keyboard | null,
+  play: () => Promise<void>,
+) {
+  if (!keyboard) {
     log(`Next play in ${formatDuration(delayMs)}`);
     await sleep(delayMs, undefined, { signal });
     return;
   }
 
-  const endsAt = Date.now() + delayMs;
+  let remainingMs = delayMs;
+  let isPaused = false;
+  let playStartedWithEnter: Promise<void> | null = null;
   try {
-    for (let remainingMs = delayMs; remainingMs > 0; remainingMs = endsAt - Date.now()) {
-      cursorTo(process.stdout, 0);
-      clearLine(process.stdout, 0);
-      const remainingMsShownAtLeastOneSecond = Math.max(1000, remainingMs);
-      process.stdout.write(
-        `[${new Date().toLocaleString()}] Next play in ${formatDuration(remainingMsShownAtLeastOneSecond)}`,
-      );
+    while (remainingMs > 0) {
+      showCountdownLine(remainingMs, isPaused);
 
       const msUntilNextWholeSecond = remainingMs % 1000 || 1000;
-      await sleep(msUntilNextWholeSecond, undefined, { signal });
+      const waitStartedAt = Date.now();
+      const key = await keyboard.waitForKey(isPaused ? null : msUntilNextWholeSecond, signal);
+      if (!isPaused) {
+        remainingMs -= Date.now() - waitStartedAt;
+      }
+
+      if (key === 'space') {
+        isPaused = !isPaused;
+      }
+      if (key === 'enter' && !playStartedWithEnter) {
+        clearCountdownLine();
+        playStartedWithEnter = play()
+          .catch((error: Error) => {
+            clearCountdownLine();
+            log(`Error: ${error.message}`);
+          })
+          .finally(() => {
+            playStartedWithEnter = null;
+          });
+      }
     }
+
+    await playStartedWithEnter;
   } finally {
-    cursorTo(process.stdout, 0);
-    clearLine(process.stdout, 0);
+    clearCountdownLine();
   }
 }
 
@@ -54,34 +92,37 @@ async function main() {
 
   const stopController = new AbortController();
   const { signal } = stopController;
-  process.once('SIGINT', () => stopController.abort());
-  process.once('SIGTERM', () => stopController.abort());
-  if (config.maxRunTimeMs !== null) {
-    setTimeout(() => stopController.abort(), config.maxRunTimeMs).unref();
-  }
+  const stop = () => stopController.abort();
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
 
+  const isInteractiveTerminal = process.stdin.isTTY && process.stdout.isTTY;
+  const keyboard = isInteractiveTerminal ? listenToKeyboard(stop) : null;
+  const keysHelp = keyboard ? ' Space pauses the countdown, Enter plays now, Ctrl+C stops.' : ' Press Ctrl+C to stop.';
   const delayRange = `${formatDuration(config.minDelayMs)} to ${formatDuration(config.maxDelayMs)}`;
-  log(`Playing ${config.soundFile} every ${delayRange}. Press Ctrl+C to stop.`);
+  log(`Playing ${config.soundFile} every ${delayRange}.${keysHelp}`);
 
   let playCount = 0;
-  const hasPlaysLeft = () => config.maxPlays === null || playCount < config.maxPlays;
+  const play = async () => {
+    playCount += 1;
+    log(`Playing (play ${playCount})`);
+    await playSound(config.soundFile, signal);
+  };
   const sleepBlock = blockSystemSleep(log);
 
   try {
-    while (hasPlaysLeft() && !signal.aborted) {
+    while (!signal.aborted) {
       try {
-        await waitWithCountdown(randomDelayMs(config.minDelayMs, config.maxDelayMs), signal);
+        await waitWithCountdown(randomDelayMs(config.minDelayMs, config.maxDelayMs), signal, keyboard, play);
       } catch (error) {
         if (signal.aborted) break;
         throw error;
       }
 
-      playCount += 1;
-      const playsLabel = config.maxPlays === null ? `${playCount}` : `${playCount}/${config.maxPlays}`;
-      log(`Playing (play ${playsLabel})`);
-      await playSound(config.soundFile, signal);
+      await play();
     }
   } finally {
+    keyboard?.close();
     sleepBlock.release();
   }
 

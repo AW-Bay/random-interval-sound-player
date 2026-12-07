@@ -6,8 +6,6 @@ export type Config = {
   minDelayMs: number;
   maxDelayMs: number;
   volumePercent: number;
-  maxPlays: number | null;
-  maxRunTimeMs: number | null;
 };
 
 const DEFAULT_VOLUME_PERCENT = 100;
@@ -20,10 +18,6 @@ function requireNumber(value: unknown, name: string, { min, max = Infinity }: { 
   }
 
   return value;
-}
-
-function optionalNumber(value: unknown, name: string, range: { min: number }): number | null {
-  return value === undefined || value === null ? null : requireNumber(value, name, range);
 }
 
 export async function loadConfig(configPath: string): Promise<Config> {
@@ -48,17 +42,10 @@ export async function loadConfig(configPath: string): Promise<Config> {
   const minDelaySeconds = requireNumber(raw.minDelaySeconds, 'minDelaySeconds', { min: 0 });
   const maxDelaySeconds = requireNumber(raw.maxDelaySeconds, 'maxDelaySeconds', { min: minDelaySeconds });
 
-  const maxPlays = optionalNumber(raw.maxPlays, 'maxPlays', { min: 1 });
-  if (maxPlays !== null && !Number.isInteger(maxPlays)) {
-    throw new Error(`Config "maxPlays" must be a whole number, got ${maxPlays}`);
-  }
-
   return {
     soundFile,
     minDelayMs: minDelaySeconds * 1000,
     maxDelayMs: maxDelaySeconds * 1000,
     volumePercent: requireNumber(raw.volume ?? DEFAULT_VOLUME_PERCENT, 'volume', { min: 0, max: 100 }),
-    maxPlays,
-    maxRunTimeMs: optionalNumber(raw.maxRunTimeMs, 'maxRunTimeMs', { min: 1 }),
   };
 }
